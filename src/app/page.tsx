@@ -3,6 +3,7 @@ import {
   ArrowDownToLine, ArrowRight, Ban, Check, ChevronDown, Clock, FileSpreadsheet, Gem, PenLine, ShieldCheck, Waves,
 } from "lucide-react";
 import { HeroVisual } from "@/components/hero";
+import { StepArt } from "@/components/money";
 import { StreamSimulator } from "@/components/simulator";
 import { Logo } from "@/components/ui";
 
@@ -53,8 +54,8 @@ function CheckList({ items }: { items: string[] }) {
 
 export default function LandingPage() {
   return (
-    <div className="bg-bg text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+    <div className="bg-surface text-ink">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-8">
           <Logo />
           <nav className="hidden items-center gap-8 text-sm text-muted md:flex" aria-label="Sections">
@@ -91,7 +92,7 @@ export default function LandingPage() {
         </section>
 
         {/* Built with */}
-        <div className="border-y border-line bg-surface">
+        <div className="border-y border-line bg-bg">
           <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-sm font-medium text-muted sm:px-8">
             <span className="text-xs font-semibold uppercase tracking-wide text-faint">Built with</span>
             {["Solidity", "Foundry", "wagmi", "Next.js", "Circle USDC", "Base"].map((t) => <span key={t}>{t}</span>)}
@@ -105,8 +106,11 @@ export default function LandingPage() {
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {STEPS.map((s) => (
               <li key={s.n}>
-                <span className="grid size-9 place-items-center rounded-full border border-accent/30 bg-accent-soft text-sm font-semibold text-accent">{s.n}</span>
-                <p className="mt-4 text-lg font-semibold">{s.t}</p>
+                <div className="rounded-xl border border-line bg-surface px-4 py-3"><StepArt step={Number(s.n) as 1 | 2 | 3} /></div>
+                <p className="mt-5 flex items-center gap-2.5 text-lg font-semibold">
+                  <span className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-white">{s.n}</span>
+                  {s.t}
+                </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.v}</p>
               </li>
             ))}
@@ -114,7 +118,7 @@ export default function LandingPage() {
         </section>
 
         {/* Simulator */}
-        <section id="try" className="scroll-mt-20 border-y border-line bg-raised">
+        <section id="try" className="scroll-mt-20 border-y border-line bg-bg">
           <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-8 lg:py-20">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -141,7 +145,7 @@ export default function LandingPage() {
         </section>
 
         {/* Audiences */}
-        <section className="border-y border-line bg-raised">
+        <section className="border-y border-line bg-bg">
           <div className="mx-auto grid max-w-[1120px] gap-6 px-5 py-16 sm:px-8 md:grid-cols-2 lg:py-20">
             <div className="card p-6 sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-wide text-accent">For payers</p>
@@ -187,7 +191,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-raised">
+      <footer className="border-t border-line bg-bg">
         <div className="mx-auto grid max-w-[1120px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Logo />

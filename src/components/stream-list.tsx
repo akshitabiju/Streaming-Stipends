@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, CircleCheck, Droplets, Lock, Search, Wallet, Waves, Zap, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleCheck, Search, Waves, Zap } from "lucide-react";
 import { Avatar, ProgressBar } from "@/components/dash-visuals";
+import { CoinBurst, CoinTrack, Jar, StepArt } from "@/components/money";
 import { Watch3D } from "@/components/watch";
 import { useChainNow, useStreams, useUsdcBalance, useWallet } from "@/lib/hooks";
 import {
@@ -51,7 +52,7 @@ function Summary({ streams, incoming, now }: { streams: Stream[]; incoming: bool
 
   return (
     <section className="card relative overflow-hidden">
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(120deg,#eaf1ff_0%,#ffffff_48%,#fdecf0_100%)]" />
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(120deg,#e3ecff_0%,#ffffff_50%,#eef1f8_100%)]" />
 
       {/* the live figure, with the watch as its progress dial */}
       <div className="relative grid items-center gap-4 px-5 pt-6 sm:px-8 sm:pt-7 md:grid-cols-[1fr_auto]">
@@ -67,7 +68,7 @@ function Summary({ streams, incoming, now }: { streams: Stream[]; incoming: bool
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
             {flowing ? (
               <>
-                <span className="num inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-3 py-1 font-semibold text-warn">
+                <span className="num inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 font-semibold text-white">
                   <Zap className="size-3.5" fill="currentColor" strokeWidth={0} /> +{formatUsdc(perSecond, 2)} every second
                 </span>
                 <span className="num rounded-full border border-line-strong bg-surface px-3 py-1 text-muted">{formatUsdc(perSecond * BigInt(3600), 2, 2)} / hour</span>
@@ -80,45 +81,31 @@ function Summary({ streams, incoming, now }: { streams: Stream[]; incoming: bool
           <p className="mt-3 text-xs text-faint">{scopeNote} · {active.length} streaming now</p>
         </div>
         <div className="mx-auto w-44 sm:w-52">
-          <div className="aspect-square"><Watch3D progress={pct(streamed) / 100} label={`${pct(streamed).toFixed(1)}% of the open streams has unlocked`} /></div>
+          <div className="aspect-square"><Watch3D progress={pct(streamed) / 100} coins={flowing} label={`${pct(streamed).toFixed(1)}% of the open streams has unlocked`} /></div>
           <p className="num mt-3 text-center text-xs font-medium text-muted">{pct(streamed).toFixed(1)}% unlocked</p>
         </div>
       </div>
 
-      {/* where the money is: three stops, with dots travelling while money is unlocking */}
-      <div className="relative grid gap-2 p-5 sm:p-8 sm:pt-6 md:grid-cols-[1fr_72px_1fr_72px_1fr] md:items-center md:gap-0">
-        <Stop icon={Lock} tone="bg-raised text-muted" label="Still locked" value={formatUsdc(locked, 2, 4)} hint={incoming ? "Not earned yet" : "Returns to you on cancel"} />
-        <Connector active={flowing} />
-        <Stop highlight icon={Droplets} tone="bg-accent text-white" label={incoming ? "Unlocked for you" : "Unlocked, not yet taken"} value={formatUsdc(waiting, 2, 4)} hint={incoming ? "Ready to withdraw" : "Waiting for the recipient"} />
-        <Connector active={false} />
-        <Stop icon={Wallet} tone="bg-sun-soft text-warn" label={incoming ? "In your wallet" : "Taken by recipients"} value={formatUsdc(taken, 2, 4)} hint="Withdrawn so far" />
+      {/* where the money is: three jars that fill like liquid, with coins moving while money unlocks */}
+      <div className="relative flex items-center justify-center gap-1 px-5 pb-6 pt-2 sm:gap-3 sm:px-8 sm:pb-8">
+        <MoneyJar label="Still locked" value={formatUsdc(locked, 2, 4)} hint={incoming ? "Not earned yet" : "Returns to you on cancel"} fill={pct(locked) / 100} tone="pink" />
+        <CoinTrack active={flowing} className="w-8 shrink-0 sm:w-20" />
+        <MoneyJar highlight label={incoming ? "Unlocked for you" : "Unlocked, not yet taken"} value={formatUsdc(waiting, 2, 4)} hint={incoming ? "Ready to withdraw" : "Waiting for the recipient"} fill={pct(waiting) / 100} tone="blue" />
+        <CoinTrack active={false} className="w-8 shrink-0 sm:w-20" />
+        <MoneyJar label={incoming ? "In your wallet" : "Taken by recipients"} value={formatUsdc(taken, 2, 4)} hint="Withdrawn so far" fill={pct(taken) / 100} tone="navy" />
       </div>
     </section>
   );
 }
 
-/** One place the money can be. */
-function Stop({ icon: Icon, tone, label, value, hint, highlight = false }: { icon: LucideIcon; tone: string; label: string; value: string; hint: string; highlight?: boolean }) {
+/** One place the money can be, drawn as a jar. */
+function MoneyJar({ label, value, hint, fill, tone, highlight = false }: { label: string; value: string; hint: string; fill: number; tone: "blue" | "pink" | "navy"; highlight?: boolean }) {
   return (
-    <div className={cx("flex items-center gap-3 rounded-xl border bg-surface p-3.5", highlight ? "border-accent/40 shadow-[0_0_0_3px_rgb(29_78_216/0.08)]" : "border-line")}>
-      <span className={cx("grid size-10 shrink-0 place-items-center rounded-full", tone)}><Icon className="size-[18px]" /></span>
-      <div className="min-w-0">
-        <p className="text-xs text-muted">{label}</p>
-        <p className="num truncate text-lg font-semibold leading-tight">{value}</p>
-        <p className="truncate text-[11px] text-faint">{hint}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The line between two stops. Dots travel along it while money is moving. */
-function Connector({ active }: { active: boolean }) {
-  return (
-    <div aria-hidden className="relative mx-2 hidden h-6 md:block">
-      <span className={cx("absolute inset-x-0 top-1/2 border-t-2 border-dashed", active ? "border-accent/40" : "border-line-strong")} />
-      {active && [0, 0.6, 1.2].map((d) => (
-        <span key={d} className="absolute top-1/2 -mt-1 -ml-1 size-2 rounded-full bg-accent" style={{ animation: `travel 1.8s linear ${d}s infinite`, opacity: 0 }} />
-      ))}
+    <div className="min-w-0 flex-1 text-center">
+      <p className="mb-2 truncate text-[11px] font-semibold uppercase tracking-wide text-faint">{label}</p>
+      <Jar fill={fill} tone={tone} highlight={highlight} />
+      <p className="num mt-3 truncate text-lg font-semibold sm:text-xl">{value}</p>
+      <p className="truncate text-xs text-muted">{hint}</p>
     </div>
   );
 }
@@ -196,6 +183,7 @@ export function StreamList({ kind }: { kind: "incoming" | "outgoing" }) {
         </p>
       ) : streams.length === 0 ? (
         <div className="card">
+          <div className="mx-auto max-w-[260px] pt-8"><StepArt step={incoming ? 3 : 1} /></div>
           <EmptyState icon={Waves} title={incoming ? "No streams to this wallet yet" : "You have not funded any streams"}
             body={incoming
               ? "When someone creates a stream for this wallet address, it appears here and starts counting."
@@ -295,6 +283,7 @@ export function StreamList({ kind }: { kind: "incoming" | "outgoing" }) {
       {toast && (
         <div role="status" className="fixed bottom-24 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white shadow-lg lg:bottom-8"
           style={{ animation: "toast-in 0.25s ease-out" }}>
+          <span className="absolute left-1/2 top-1/2"><CoinBurst key={toast} /></span>
           <CircleCheck className="size-4 text-[#7fb0ff]" /> {toast}
         </div>
       )}

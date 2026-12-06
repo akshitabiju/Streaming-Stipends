@@ -1,16 +1,18 @@
 "use client";
 
-// The brand object: a watch built from stacked layers in real 3D space, so it has
-// thickness and parallax. It rocks gently by itself, follows the pointer when hovered,
-// and its hands show the actual time. With `progress` (0..1) the bezel doubles as a
-// progress ring. It is decoration plus one optional figure; it computes no amounts.
+// The brand object: a plain navy-black clock. It is a thick disc built from a few
+// stacked layers, so it has real depth; it rocks gently by itself, follows the pointer
+// when hovered, shows the actual time, and its second hand ticks once a second.
+// With `progress` (0..1) a blue arc on the rim shows that figure.
+// It is decoration plus one optional figure; it computes no amounts.
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { SpinCoin } from "@/components/money";
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
-const EDGE = [-20, -17, -14, -11, -8, -5, -2]; // stacked copies of the case give it a visible side
+const EDGE = [-18, -14, -10, -6, -2]; // stacked copies of the case give it a visible side
 
-/** One flat layer of the watch, placed at a depth. Depth scales with the watch's size. */
+/** One flat layer of the clock, placed at a depth. Depth scales with the clock's size. */
 function Layer({ z, children }: { z: number; children: ReactNode }) {
   return (
     <svg viewBox="0 0 400 400" aria-hidden className="absolute inset-0 h-full w-full overflow-visible" style={{ transform: `translateZ(${z / 4}cqw)` }}>
@@ -20,17 +22,17 @@ function Layer({ z, children }: { z: number; children: ReactNode }) {
 }
 
 /** A hand that turns once every `seconds`, starting from the angle given by a CSS variable. */
-const turning = (seconds: number, delayVar: string): CSSProperties => ({
+const turning = (seconds: number, delayVar: string, timing = "linear"): CSSProperties => ({
   transformBox: "view-box",
   transformOrigin: "200px 200px",
   animationName: "sweep",
   animationDuration: `${seconds}s`,
-  animationTimingFunction: "linear",
+  animationTimingFunction: timing,
   animationIterationCount: "infinite",
   animationDelay: `var(${delayVar})`,
 });
 
-export function Watch3D({ progress, label = "A watch with moving hands" }: { progress?: number; label?: string }) {
+export function Watch3D({ progress, coins = true, label = "A clock with moving hands" }: { progress?: number; coins?: boolean; label?: string }) {
   const id = useId().replace(/:/g, "");
   const tiltRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState<{ rx: number; ry: number } | null>(null);
@@ -41,7 +43,7 @@ export function Watch3D({ progress, label = "A watch with moving hands" }: { pro
     const el = tiltRef.current;
     if (!el) return;
     const d = new Date();
-    const s = d.getSeconds() + d.getMilliseconds() / 1000;
+    const s = d.getSeconds();
     const m = d.getMinutes() * 60 + s;
     const h = (d.getHours() % 12) * 3600 + m;
     el.style.setProperty("--watch-s", `-${s}s`);
@@ -49,7 +51,7 @@ export function Watch3D({ progress, label = "A watch with moving hands" }: { pro
     el.style.setProperty("--watch-h", `-${h}s`);
   }, []);
 
-  const R = 145.5;
+  const R = 142;
   const CIRC = 2 * Math.PI * R;
   const shown = progress === undefined ? null : Math.max(0, Math.min(1, progress));
 
@@ -71,99 +73,83 @@ export function Watch3D({ progress, label = "A watch with moving hands" }: { pro
               : { animation: "watch-rock 8s ease-in-out infinite alternate" }),
           }}>
 
-          {/* soft shadow on the surface behind */}
+          {/* soft shadow behind */}
           <Layer z={-90}>
             <defs><filter id={`${id}-blur`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16" /></filter></defs>
-            <circle cx="214" cy="230" r="150" fill="#1e3a8a" opacity="0.16" filter={`url(#${id}-blur)`} />
+            <circle cx="212" cy="228" r="150" fill="#0b1330" opacity="0.28" filter={`url(#${id}-blur)`} />
           </Layer>
 
-          {/* orbits */}
-          <Layer z={-44}>
-            <g transform="rotate(-20 200 200)">
-              <ellipse cx="200" cy="200" rx="192" ry="70" fill="none" stroke="#b9c9f0" strokeWidth="1.5" strokeDasharray="3 7" />
-              <circle r="6.5" fill="#1d4ed8">
-                <animateMotion dur="9s" repeatCount="indefinite" path="M 8 200 a 192 70 0 1 0 384 0 a 192 70 0 1 0 -384 0" />
-              </circle>
-            </g>
-            <g transform="rotate(28 200 200)">
-              <ellipse cx="200" cy="200" rx="178" ry="54" fill="none" stroke="#f3c3ce" strokeWidth="1.5" strokeDasharray="3 7" />
-              <circle r="5.5" fill="#e8708a">
-                <animateMotion dur="13s" repeatCount="indefinite" path="M 22 200 a 178 54 0 1 1 356 0 a 178 54 0 1 1 -356 0" />
-              </circle>
-            </g>
-          </Layer>
-
-          {/* strap */}
-          <Layer z={-24}>
-            <defs>
-              <linearGradient id={`${id}-strap`} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#1e40af" /><stop offset="0.5" stopColor="#3b6ef0" /><stop offset="1" stopColor="#1e40af" />
-              </linearGradient>
-            </defs>
-            <rect x="146" y="-14" width="108" height="170" rx="24" fill={`url(#${id}-strap)`} />
-            <rect x="146" y="244" width="108" height="170" rx="24" fill={`url(#${id}-strap)`} />
-            <path d="M160 6 V134 M240 6 V134 M160 266 V394 M240 266 V394" stroke="#ffffff" strokeOpacity="0.28" strokeWidth="1.5" strokeDasharray="5 6" />
-          </Layer>
+          {/* coins circling the clock on a tilted orbit: they pass behind it and in front of it */}
+          {coins && (
+            <div className="absolute inset-0" style={{ transformStyle: "preserve-3d", transform: "rotateX(74deg) rotateZ(-12deg)" }}>
+              <div className="absolute -inset-[9%] rounded-full border-2 border-dashed border-[#b9c9f0]" />
+              <div className="absolute inset-0" style={{ transformStyle: "preserve-3d", animation: "orbit-spin 11s linear infinite" }}>
+                {[0, 120, 240].map((a, i) => (
+                  <div key={a} className="absolute left-1/2 top-1/2 -ml-[6.5%] -mt-[6.5%] aspect-square w-[13%]"
+                    style={{ transformStyle: "preserve-3d", transform: `rotateZ(${a}deg) translateX(59cqw) rotateX(-90deg)` }}>
+                    <SpinCoin tone={i === 2 ? "pink" : "blue"} seconds={2 + i * 0.5} className="h-full w-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* the side of the case */}
           {EDGE.map((z) => (
             <Layer key={z} z={z}>
-              <rect x="342" y="183" width="26" height="34" rx="7" fill="#7f9be0" />
-              <circle cx="200" cy="200" r="150" fill="#8ea8e8" />
+              <circle cx="200" cy="200" r="150" fill="#060a18" />
             </Layer>
           ))}
 
-          {/* bezel and dial */}
+          {/* case and dial */}
           <Layer z={0}>
             <defs>
-              <linearGradient id={`${id}-bezel`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#ffffff" /><stop offset="0.45" stopColor="#d6e1fb" /><stop offset="1" stopColor="#9db5ee" />
+              <linearGradient id={`${id}-case`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#3a4a78" /><stop offset="0.5" stopColor="#141c3a" /><stop offset="1" stopColor="#070b1a" />
               </linearGradient>
-              <radialGradient id={`${id}-dial`} cx="0.42" cy="0.38" r="0.75">
-                <stop offset="0" stopColor="#ffffff" /><stop offset="0.7" stopColor="#f4f7ff" /><stop offset="1" stopColor="#dfe8fc" />
+              <radialGradient id={`${id}-dial`} cx="0.4" cy="0.35" r="0.8">
+                <stop offset="0" stopColor="#24356b" /><stop offset="0.6" stopColor="#131d44" /><stop offset="1" stopColor="#0a1029" />
               </radialGradient>
             </defs>
-            <rect x="342" y="183" width="26" height="34" rx="7" fill={`url(#${id}-bezel)`} />
-            <circle cx="200" cy="200" r="150" fill={`url(#${id}-bezel)`} />
+            <circle cx="200" cy="200" r="150" fill={`url(#${id}-case)`} />
+            <circle cx="200" cy="200" r="133" fill={`url(#${id}-dial)`} />
+            <circle cx="200" cy="200" r="133" fill="none" stroke="#05081a" strokeWidth="2" />
             {shown !== null && (
               <g transform="rotate(-90 200 200)">
-                <circle cx="200" cy="200" r={R} fill="none" stroke="#1d4ed8" strokeOpacity="0.16" strokeWidth="8" />
-                <circle cx="200" cy="200" r={R} fill="none" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round"
+                <circle cx="200" cy="200" r={R} fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="7" />
+                <circle cx="200" cy="200" r={R} fill="none" stroke="#5b9dff" strokeWidth="7" strokeLinecap="round"
                   strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - shown)} style={{ transition: "stroke-dashoffset 0.3s linear" }} />
               </g>
             )}
-            <circle cx="200" cy="200" r="134" fill={`url(#${id}-dial)`} />
-            <circle cx="200" cy="200" r="134" fill="none" stroke="#b7c8ef" strokeWidth="1.5" />
           </Layer>
 
           {/* hour and minute marks */}
-          <Layer z={6}>
+          <Layer z={5}>
             {TICKS.map((i) => (i % 5 === 0 ? (
-              <rect key={i} x={i === 0 ? 196 : 197.5} y="76" width={i === 0 ? 8 : 5} height="22" rx="2.5" fill={i === 0 ? "#e8708a" : "#0b1b4d"} transform={`rotate(${i * 6} 200 200)`} />
+              <rect key={i} x="197.5" y="78" width="5" height={i % 15 === 0 ? 24 : 18} rx="2.5" fill={i === 0 ? "#f08fa3" : "#ffffff"} transform={`rotate(${i * 6} 200 200)`} />
             ) : (
-              <line key={i} x1="200" x2="200" y1="78" y2="85" stroke="#a7b5d6" strokeWidth="1.5" strokeLinecap="round" transform={`rotate(${i * 6} 200 200)`} />
+              <line key={i} x1="200" x2="200" y1="79" y2="85" stroke="#7f8fbd" strokeWidth="1.5" strokeLinecap="round" transform={`rotate(${i * 6} 200 200)`} />
             )))}
           </Layer>
 
           {/* hands */}
-          <Layer z={15}>
-            <line x1="200" y1="216" x2="200" y2="130" stroke="#0b1b4d" strokeWidth="9" strokeLinecap="round" style={turning(43_200, "--watch-h")} />
-            <line x1="200" y1="220" x2="200" y2="98" stroke="#0b1b4d" strokeWidth="6" strokeLinecap="round" style={turning(3600, "--watch-m")} />
+          <Layer z={13}>
+            <line x1="200" y1="214" x2="200" y2="132" stroke="#ffffff" strokeWidth="8" strokeLinecap="round" style={turning(43_200, "--watch-h")} />
+            <line x1="200" y1="218" x2="200" y2="100" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" style={turning(3600, "--watch-m")} />
           </Layer>
-          <Layer z={22}>
-            <g style={turning(60, "--watch-s")}>
-              <line x1="200" y1="238" x2="200" y2="86" stroke="#e8708a" strokeWidth="2.6" strokeLinecap="round" />
-              <circle cx="200" cy="238" r="5" fill="#e8708a" />
+          <Layer z={19}>
+            {/* the second hand ticks: sixty steps a minute */}
+            <g style={turning(60, "--watch-s", "steps(60, end)")}>
+              <line x1="200" y1="236" x2="200" y2="88" stroke="#f08fa3" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="200" cy="236" r="5" fill="#f08fa3" />
             </g>
-            <circle cx="200" cy="200" r="9" fill="#0b1b4d" />
-            <circle cx="200" cy="200" r="3.5" fill="#e8708a" />
+            <circle cx="200" cy="200" r="9" fill="#ffffff" />
+            <circle cx="200" cy="200" r="3.5" fill="#f08fa3" />
           </Layer>
 
           {/* glass */}
-          <Layer z={30}>
-            <circle cx="200" cy="200" r="134" fill="#ffffff" opacity="0.07" />
-            <path d="M 96 152 A 116 116 0 0 1 176 88" fill="none" stroke="#ffffff" strokeWidth="13" strokeLinecap="round" opacity="0.6" />
-            <path d="M 88 186 A 114 114 0 0 1 90 170" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" opacity="0.45" />
+          <Layer z={26}>
+            <path d="M 96 152 A 116 116 0 0 1 176 88" fill="none" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" opacity="0.16" />
           </Layer>
         </div>
       </div>

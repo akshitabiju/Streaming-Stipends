@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { getAddress, isAddress } from "viem";
-import { CircleCheck, ExternalLink, FileSpreadsheet, Upload, UserRound } from "lucide-react";
+import { CircleCheck, ExternalLink, FileSpreadsheet, Upload, UserRound, Wallet } from "lucide-react";
 import { EXPLORER } from "@/lib/config";
 import { MAX_BATCH, parseStreamCsv, SAMPLE_CSV } from "@/lib/csv";
 import { useUsdcBalance, useWallet } from "@/lib/hooks";
 import { formatDuration, parseDuration } from "@/lib/stream-math";
 import { createStreams, explainError, type NewStream } from "@/lib/tx";
 import { formatUsdc, parseUsdc, shortAddress } from "@/lib/usdc";
+import { CoinTrack, Jar } from "@/components/money";
 import { RangeToggle } from "@/components/range-toggle";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 
@@ -87,6 +88,41 @@ function Submit({ items, total, disabledReason }: { items: NewStream[]; total: b
   );
 }
 
+/** A small moving picture of the stream being set up, with what the recipient will have at three moments. */
+function StreamPreview({ deposit, seconds }: { deposit: bigint | null; seconds: number | null }) {
+  const ready = deposit !== null && seconds !== null && seconds > 0;
+  const at = (t: number) => (ready ? formatUsdc(t >= seconds ? deposit : (deposit * BigInt(t)) / BigInt(seconds), 2, 4) : "—");
+  return (
+    <div className="border-t border-line bg-raised/60 p-5">
+      <p className="text-sm font-semibold">Preview</p>
+      <div className="mt-3 grid items-center gap-5 sm:grid-cols-[auto_1fr]">
+        <div className="flex items-center justify-center gap-2">
+          <div className="text-center">
+            <span className="mx-auto grid size-12 place-items-center rounded-xl bg-ink text-white"><Wallet className="size-5" /></span>
+            <p className="mt-1.5 text-[11px] text-faint">You</p>
+          </div>
+          <CoinTrack active={ready} className="w-16" />
+          <div className="w-[84px] text-center">
+            <Jar small fill={0} loop={ready} highlight={ready} />
+            <p className="mt-1.5 text-[11px] text-faint">Recipient</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 text-xs">
+          {([["After 1 minute", 60], ["After 1 hour", 3600], ["After 1 day", 86_400]] as const).map(([k, t]) => (
+            <div key={k} className="rounded-lg border border-line bg-surface px-3 py-2">
+              <dt className="text-faint">{k}</dt>
+              <dd className="num mt-0.5 truncate font-semibold">{at(t)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="mt-3 text-xs text-muted">
+        {ready ? "This is how much will have unlocked for the recipient at each point, once you create the stream." : "Fill in the form to see how the money will unlock."}
+      </p>
+    </div>
+  );
+}
+
 function SingleForm() {
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
@@ -141,6 +177,7 @@ function SingleForm() {
           <p className="mt-0.5 text-xs text-faint">{durationSeconds ? `Fully unlocked after ${formatDuration(durationSeconds)}` : " "}</p>
         </div>
       </div>
+      <StreamPreview deposit={problem ? null : deposit} seconds={problem ? null : durationSeconds} />
       <Submit items={items} total={deposit ?? BigInt(0)} disabledReason={problem} />
     </>
   );

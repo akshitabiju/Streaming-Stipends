@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, Ban, Pause, Play, RotateCcw } from "lucide-react";
 import { formatDuration } from "@/lib/stream-math";
 import { formatUsdc } from "@/lib/usdc";
-import { cx } from "@/components/ui";
+import { CoinTrack, Jar } from "@/components/money";
 
 const UNIT = BigInt(1_000_000);
 const PLAY_SECONDS = 14; // a full stream plays back in this many real seconds
@@ -17,27 +17,14 @@ const PLAY_SECONDS = 14; // a full stream plays back in this many real seconds
 type Sim = { elapsed: number; withdrawn: bigint; canceledAt: number | null };
 const START: Sim = { elapsed: 0, withdrawn: BigInt(0), canceledAt: null };
 
-function Vessel({ label, sub, amount, fill, tone }: { label: string; sub: string; amount: bigint; fill: number; tone: "payer" | "stream" | "recipient" }) {
+function Vessel({ label, sub, amount, fill, back, tone, highlight = false }: { label: string; sub: string; amount: bigint; fill: number; back?: number; tone: "blue" | "pink" | "navy"; highlight?: boolean }) {
   return (
-    <div className={cx("flex-1 rounded-lg border p-3 text-center sm:p-4", tone === "stream" ? "border-accent/40 bg-accent-soft" : "border-line bg-surface")}>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-faint">{label}</p>
-      <p className="num mt-2 text-lg font-semibold sm:text-2xl">{formatUsdc(amount)}</p>
-      <p className="mt-0.5 text-xs text-muted">{sub}</p>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-        <div className={cx("h-full rounded-full transition-[width] duration-150 ease-linear", tone === "payer" ? "bg-sun" : "bg-accent")}
-          style={{ width: `${Math.max(0, Math.min(1, fill)) * 100}%` }} />
-      </div>
+    <div className="flex-1 text-center">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-faint">{label}</p>
+      <Jar fill={fill} back={back} tone={tone} highlight={highlight} />
+      <p className="num mt-3 text-lg font-semibold sm:text-2xl">{formatUsdc(amount)}</p>
+      <p className="text-xs text-muted">{sub}</p>
     </div>
-  );
-}
-
-function Flow({ active }: { active: boolean }) {
-  return (
-    <svg viewBox="0 0 60 24" className="hidden h-6 w-12 shrink-0 self-center sm:block" aria-hidden>
-      <path d="M2 12 H50" fill="none" stroke="#1d4ed8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 7"
-        strokeOpacity={active ? 1 : 0.25} style={active ? { animation: "flow 0.7s linear infinite" } : undefined} />
-      <path d="M46 6 L56 12 L46 18" fill="none" stroke="#1d4ed8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeOpacity={active ? 1 : 0.25} />
-    </svg>
   );
 }
 
@@ -46,6 +33,7 @@ export function StreamSimulator() {
   const [days, setDays] = useState(30);
   const [sim, setSim] = useState<Sim>(START);
   const [playing, setPlaying] = useState(false);
+  const [pulse, setPulse] = useState<null | "withdraw" | "cancel">(null); // a short burst of coins after an action
   const last = useRef(0);
 
   const duration = days * 86_400;
@@ -78,8 +66,14 @@ export function StreamSimulator() {
     return () => cancelAnimationFrame(frame);
   }, [playing, duration]);
 
+  useEffect(() => {
+    if (!pulse) return;
+    const t = setTimeout(() => setPulse(null), 1700);
+    return () => clearTimeout(t);
+  }, [pulse]);
+
   const finished = ended || sim.canceledAt !== null;
-  const reset = () => { setPlaying(false); setSim(START); };
+  const reset = () => { setPlaying(false); setPulse(null); setSim(START); };
 
   return (
     <div className="card overflow-hidden">
@@ -106,12 +100,12 @@ export function StreamSimulator() {
         </p>
       </div>
 
-      <div className="flex items-stretch justify-center gap-2 p-5 sm:gap-3 sm:p-7">
-        <Vessel tone="payer" label="Payer" sub={sim.canceledAt === null ? "funded the stream" : "got the refund"} amount={refunded} fill={Number(refunded) / Number(deposit)} />
-        <Flow active={false} />
-        <Vessel tone="stream" label="Stream contract" sub="unlocked, not yet withdrawn" amount={withdrawable} fill={Number(withdrawable + stillLocked) / Number(deposit)} />
-        <Flow active={streaming} />
-        <Vessel tone="recipient" label="Recipient wallet" sub="withdrawn" amount={sim.withdrawn} fill={Number(sim.withdrawn) / Number(deposit)} />
+      <div className="flex items-center justify-center gap-1 p-5 sm:gap-3 sm:p-7">
+        <Vessel tone="pink" label="Payer" sub={sim.canceledAt === null ? "refund on cancel" : "got the refund"} amount={refunded} fill={Number(refunded) / Number(deposit)} />
+        <CoinTrack className="w-8 shrink-0 sm:w-16" active={pulse === "cancel"} reverse tone="pink" />
+        <Vessel highlight tone="blue" label="Stream contract" sub="unlocked, not yet withdrawn" amount={withdrawable} fill={Number(withdrawable) / Number(deposit)} back={Number(withdrawable + stillLocked) / Number(deposit)} />
+        <CoinTrack className="w-8 shrink-0 sm:w-16" active={pulse === "withdraw"} />
+        <Vessel tone="navy" label="Recipient wallet" sub="withdrawn" amount={sim.withdrawn} fill={Number(sim.withdrawn) / Number(deposit)} />
       </div>
 
       <div className="border-t border-line p-5 sm:p-7">
@@ -131,11 +125,12 @@ export function StreamSimulator() {
             {streaming ? <Pause className="size-4" /> : <Play className="size-4" fill="currentColor" />}
             {streaming ? "Pause time" : ended ? "Stream finished" : sim.canceledAt !== null ? "Stream canceled" : sim.elapsed > 0 ? "Resume time" : "Start the stream"}
           </button>
-          <button type="button" className="btn btn-ghost" disabled={withdrawable === BigInt(0)} onClick={() => setSim((s) => ({ ...s, withdrawn: s.withdrawn + withdrawable }))}>
+          <button type="button" className="btn btn-ghost" disabled={withdrawable === BigInt(0)}
+            onClick={() => { setPulse("withdraw"); setSim((s) => ({ ...s, withdrawn: s.withdrawn + withdrawable })); }}>
             <ArrowDownToLine className="size-4" /> Withdraw {withdrawable > BigInt(0) ? formatUsdc(withdrawable) : ""}
           </button>
           <button type="button" className="btn btn-danger" disabled={finished || sim.elapsed === 0}
-            onClick={() => { setPlaying(false); setSim((s) => ({ ...s, canceledAt: s.elapsed })); }}>
+            onClick={() => { setPlaying(false); setPulse("cancel"); setSim((s) => ({ ...s, canceledAt: s.elapsed })); }}>
             <Ban className="size-4" /> Cancel as payer
           </button>
           <button type="button" className="btn btn-ghost ml-auto" onClick={reset}><RotateCcw className="size-4" /> Reset</button>

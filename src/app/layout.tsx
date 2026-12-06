@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Stream USDC stipends by the second on Base Sepolia: create streams in bulk, withdraw any time, cancel and refund, with live balances.",
 };
 
-export const viewport: Viewport = { themeColor: "#fbf9f5" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
