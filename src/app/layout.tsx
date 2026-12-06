@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Stream USDC stipends by the second on Base Sepolia: create streams in bulk, withdraw any time, cancel and refund, with live balances.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#fbf9f5" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -18,6 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* The site has one designed light theme. This asks the Dark Reader extension not to recolour it. */}
         <meta name="darkreader-lock" />
+        <meta name="darkreader" content="streaming-stipends-light" />
         {/* Chrome's automatic dark mode must not recolour it either. */}
         <meta name="color-scheme" content="only light" />
       </head>

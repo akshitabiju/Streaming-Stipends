@@ -7,12 +7,12 @@
    --color-sun     the pink accent, used sparingly (logo dot, cancel/refund states)
    --color-forest  the navy used for the footer and call-to-action band */
 @theme inline {
-  --color-bg: #f6f8fc;
+  --color-bg: #fbf9f5;
   --color-surface: #ffffff;
   --color-card: #ffffff;
-  --color-raised: #f3f6fb;
-  --color-line: #e3e8f1;
-  --color-line-strong: #ccd4e4;
+  --color-raised: #f5f2ec;
+  --color-line: #e9e4da;
+  --color-line-strong: #d6cfc2;
   --color-ink: #0f172a;
   --color-muted: #55617a;
   --color-faint: #74809a;
@@ -196,7 +196,7 @@ body {
 
   .skeleton {
     border-radius: 10px;
-    background: linear-gradient(90deg, #e9eef7 25%, #f6f8fc 50%, #e9eef7 75%);
+    background: linear-gradient(90deg, #efebe3 25%, #fbf9f5 50%, #efebe3 75%);
     background-size: 200% 100%;
     animation: shimmer 1.6s linear infinite;
   }

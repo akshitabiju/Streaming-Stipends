@@ -53,8 +53,8 @@ function CheckList({ items }: { items: string[] }) {
 
 export default function LandingPage() {
   return (
-    <div className="bg-surface text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
+    <div className="bg-bg text-ink">
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-8">
           <Logo />
           <nav className="hidden items-center gap-8 text-sm text-muted md:flex" aria-label="Sections">
@@ -91,7 +91,7 @@ export default function LandingPage() {
         </section>
 
         {/* Built with */}
-        <div className="border-y border-line bg-raised">
+        <div className="border-y border-line bg-surface">
           <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 text-sm font-medium text-muted sm:px-8">
             <span className="text-xs font-semibold uppercase tracking-wide text-faint">Built with</span>
             {["Solidity", "Foundry", "wagmi", "Next.js", "Circle USDC", "Base"].map((t) => <span key={t}>{t}</span>)}
@@ -114,7 +114,7 @@ export default function LandingPage() {
         </section>
 
         {/* Simulator */}
-        <section id="try" className="scroll-mt-20 border-y border-line bg-bg">
+        <section id="try" className="scroll-mt-20 border-y border-line bg-raised">
           <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-8 lg:py-20">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -141,7 +141,7 @@ export default function LandingPage() {
         </section>
 
         {/* Audiences */}
-        <section className="border-y border-line bg-bg">
+        <section className="border-y border-line bg-raised">
           <div className="mx-auto grid max-w-[1120px] gap-6 px-5 py-16 sm:px-8 md:grid-cols-2 lg:py-20">
             <div className="card p-6 sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-wide text-accent">For payers</p>
@@ -187,7 +187,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-bg">
+      <footer className="border-t border-line bg-raised">
         <div className="mx-auto grid max-w-[1120px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Logo />
