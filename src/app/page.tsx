@@ -174,14 +174,14 @@ export default function LandingPage() {
 
         {/* Call to action */}
         <section className="px-5 pb-16 sm:px-8 lg:pb-20">
-          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-6 rounded-2xl bg-forest px-7 py-10 text-white sm:px-12">
+          <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-6 rounded-2xl bg-accent px-7 py-10 text-white sm:px-12">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Create your first stream</h2>
-              <p className="mt-2 text-sm text-[#b9c6ea]">Connect a wallet to fund a stream or to collect one.</p>
+              <p className="mt-2 text-sm text-[#dbe6ff]">Connect a wallet to fund a stream or to collect one.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/streams" className="btn btn-lg bg-white text-forest hover:bg-[#eaf1ff]">Open app</Link>
-              <Link href="/pay/new" className="btn btn-lg border-white/30 text-white hover:bg-white/10">Create a stream</Link>
+              <Link href="/streams" className="btn btn-lg bg-white text-accent hover:bg-[#eaf1ff]">Open app</Link>
+              <Link href="/pay/new" className="btn btn-lg border-white/40 text-white hover:bg-white/10">Create a stream</Link>
             </div>
           </div>
         </section>

@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, CircleCheck, Search, Waves } from "lucide-react";
-import { Avatar, ProgressBar, SegmentedBar } from "@/components/dash-visuals";
+import { ChevronDown, CircleCheck, Droplets, Lock, Search, Wallet, Waves, Zap, type LucideIcon } from "lucide-react";
+import { Avatar, ProgressBar } from "@/components/dash-visuals";
+import { Watch3D } from "@/components/watch";
 import { useChainNow, useStreams, useUsdcBalance, useWallet } from "@/lib/hooks";
 import {
   progressOf, ratePerSecond, refundableAt, statusOf, streamedAt, withdrawableAt, type Stream, type StreamStatus,
 } from "@/lib/stream-math";
 import { formatUsdc, formatUsdcLive, shortAddress } from "@/lib/usdc";
 import { StreamCard } from "@/components/stream-card";
-import { EmptyState, PageHeader, StatTile, StatusBadge, cx } from "@/components/ui";
+import { EmptyState, PageHeader, StatusBadge, cx } from "@/components/ui";
 
 const ZERO = BigInt(0);
 const sum = (items: Stream[], f: (s: Stream) => bigint) => items.reduce((a, s) => a + f(s), ZERO);
@@ -49,28 +50,76 @@ function Summary({ streams, incoming, now }: { streams: Stream[]; incoming: bool
     : `All ${streams.length} stream${streams.length === 1 ? "" : "s"} finished · lifetime totals`;
 
   return (
-    <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile emphasis label={incoming ? "Available to withdraw" : "Streamed to recipients"}
-          value={flowing ? formatUsdcLive(headline) : formatUsdc(headline)}
-          hint={flowing ? `+${formatUsdc(perSecond, 2)} USDC every second` : "Nothing is streaming right now"} />
-        <StatTile label={incoming ? "Still locked" : "Refundable if canceled"} value={formatUsdc(locked, 2, 4)} hint={incoming ? "Not earned yet" : "Returns to you on cancel"} />
-        <StatTile label={incoming ? "Withdrawn" : "Taken by recipients"} value={formatUsdc(taken, 2, 4)} hint={incoming ? "Already in your wallet" : "Withdrawn so far"} />
-        <StatTile label="Open streams" value={open.length} hint={`${active.length} streaming now`} />
+    <section className="card relative overflow-hidden">
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(120deg,#eaf1ff_0%,#ffffff_48%,#fdecf0_100%)]" />
+
+      {/* the live figure, with the watch as its progress dial */}
+      <div className="relative grid items-center gap-4 px-5 pt-6 sm:px-8 sm:pt-7 md:grid-cols-[1fr_auto]">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            <span className={cx("size-2 rounded-full", flowing ? "live-dot bg-accent" : "bg-line-strong")} />
+            {incoming ? "Available to withdraw" : "Streamed to recipients"}
+          </p>
+          <p className="num mt-2 text-[40px] font-semibold leading-none tracking-tight text-accent sm:text-[58px]" aria-live="off">
+            {flowing ? formatUsdcLive(headline) : formatUsdc(headline)}
+            <span className="ml-2 text-base font-medium tracking-normal text-muted sm:text-lg">USDC</span>
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+            {flowing ? (
+              <>
+                <span className="num inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-3 py-1 font-semibold text-warn">
+                  <Zap className="size-3.5" fill="currentColor" strokeWidth={0} /> +{formatUsdc(perSecond, 2)} every second
+                </span>
+                <span className="num rounded-full border border-line-strong bg-surface px-3 py-1 text-muted">{formatUsdc(perSecond * BigInt(3600), 2, 2)} / hour</span>
+                <span className="num rounded-full border border-line-strong bg-surface px-3 py-1 text-muted">{formatUsdc(perSecond * BigInt(86_400), 2, 2)} / day</span>
+              </>
+            ) : (
+              <span className="text-muted">Nothing is streaming right now.</span>
+            )}
+          </div>
+          <p className="mt-3 text-xs text-faint">{scopeNote} · {active.length} streaming now</p>
+        </div>
+        <div className="mx-auto w-44 sm:w-52">
+          <div className="aspect-square"><Watch3D progress={pct(streamed) / 100} label={`${pct(streamed).toFixed(1)}% of the open streams has unlocked`} /></div>
+          <p className="num mt-3 text-center text-xs font-medium text-muted">{pct(streamed).toFixed(1)}% unlocked</p>
+        </div>
       </div>
 
-      <div className="card mt-3 p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm font-semibold">Where the money is</p>
-          <p className="text-xs text-faint">{scopeNote}</p>
-        </div>
-        <SegmentedBar segments={[
-          { label: "Withdrawn", pct: pct(taken), className: "bg-forest", value: formatUsdc(taken, 2, 4) },
-          { label: incoming ? "Unlocked, to withdraw" : "Unlocked, not yet taken", pct: pct(waiting), className: "bg-accent", value: formatUsdc(waiting, 2, 4) },
-          { label: "Still locked", pct: pct(locked), className: "bg-line-strong", value: formatUsdc(locked, 2, 4) },
-        ]} />
+      {/* where the money is: three stops, with dots travelling while money is unlocking */}
+      <div className="relative grid gap-2 p-5 sm:p-8 sm:pt-6 md:grid-cols-[1fr_72px_1fr_72px_1fr] md:items-center md:gap-0">
+        <Stop icon={Lock} tone="bg-raised text-muted" label="Still locked" value={formatUsdc(locked, 2, 4)} hint={incoming ? "Not earned yet" : "Returns to you on cancel"} />
+        <Connector active={flowing} />
+        <Stop highlight icon={Droplets} tone="bg-accent text-white" label={incoming ? "Unlocked for you" : "Unlocked, not yet taken"} value={formatUsdc(waiting, 2, 4)} hint={incoming ? "Ready to withdraw" : "Waiting for the recipient"} />
+        <Connector active={false} />
+        <Stop icon={Wallet} tone="bg-sun-soft text-warn" label={incoming ? "In your wallet" : "Taken by recipients"} value={formatUsdc(taken, 2, 4)} hint="Withdrawn so far" />
       </div>
-    </>
+    </section>
+  );
+}
+
+/** One place the money can be. */
+function Stop({ icon: Icon, tone, label, value, hint, highlight = false }: { icon: LucideIcon; tone: string; label: string; value: string; hint: string; highlight?: boolean }) {
+  return (
+    <div className={cx("flex items-center gap-3 rounded-xl border bg-surface p-3.5", highlight ? "border-accent/40 shadow-[0_0_0_3px_rgb(29_78_216/0.08)]" : "border-line")}>
+      <span className={cx("grid size-10 shrink-0 place-items-center rounded-full", tone)}><Icon className="size-[18px]" /></span>
+      <div className="min-w-0">
+        <p className="text-xs text-muted">{label}</p>
+        <p className="num truncate text-lg font-semibold leading-tight">{value}</p>
+        <p className="truncate text-[11px] text-faint">{hint}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The line between two stops. Dots travel along it while money is moving. */
+function Connector({ active }: { active: boolean }) {
+  return (
+    <div aria-hidden className="relative mx-2 hidden h-6 md:block">
+      <span className={cx("absolute inset-x-0 top-1/2 border-t-2 border-dashed", active ? "border-accent/40" : "border-line-strong")} />
+      {active && [0, 0.6, 1.2].map((d) => (
+        <span key={d} className="absolute top-1/2 -mt-1 -ml-1 size-2 rounded-full bg-accent" style={{ animation: `travel 1.8s linear ${d}s infinite`, opacity: 0 }} />
+      ))}
+    </div>
   );
 }
 
@@ -220,7 +269,7 @@ export function StreamList({ kind }: { kind: "incoming" | "outgoing" }) {
                       <span className="col-span-2 md:col-span-1">
                         <MobileLabel>Progress</MobileLabel>
                         <span className="flex items-center gap-3">
-                          <ProgressBar value={progress} className="flex-1" />
+                          <ProgressBar value={progress} className="flex-1" live={status === "streaming"} />
                           <span className="num w-12 text-right text-xs text-muted">{(progress * 100).toFixed(1)}%</span>
                         </span>
                       </span>

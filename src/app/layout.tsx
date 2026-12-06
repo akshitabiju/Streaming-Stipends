@@ -18,6 +18,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* The site has one designed light theme. This asks the Dark Reader extension not to recolour it. */}
         <meta name="darkreader-lock" />
+        {/* Chrome's automatic dark mode must not recolour it either. */}
+        <meta name="color-scheme" content="only light" />
       </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>{children}</body>
     </html>

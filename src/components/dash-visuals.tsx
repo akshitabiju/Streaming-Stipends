@@ -15,11 +15,11 @@ export function Avatar({ address, size = 20 }: { address: string; size?: number 
 }
 
 /** A thin progress bar. `value` is 0..1. */
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
+export function ProgressBar({ value, className, live = false }: { value: number; className?: string; live?: boolean }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <div className={cx("h-1.5 w-full overflow-hidden rounded-full bg-line", className)} role="presentation">
-      <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+      <div className={cx("h-full rounded-full bg-accent", live && "bar-live")} style={{ width: `${pct}%` }} />
     </div>
   );
 }
