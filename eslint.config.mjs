@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Solidity project: build output and vendored libraries are not app code.
+    "contracts/**",
+    "src/lib/stream-abi.ts",
+    "src/lib/stream-bytecode.ts",
   ]),
 ]);
 

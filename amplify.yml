@@ -1,0 +1,27 @@
+# AWS Amplify Hosting build settings for the website (Next.js).
+#
+# Set these in the Amplify console (Hosting -> Environment variables). They are
+# public configuration, not secrets:
+#   NEXT_PUBLIC_CHAIN            base-sepolia
+#   NEXT_PUBLIC_STREAM_ADDRESS   your deployed StipendStream address
+#
+# The committed src/lib/stream-abi.ts means Foundry is NOT needed to build the site.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 22 && nvm use 22
+        - npm ci
+    build:
+      commands:
+        - env | grep -e '^NEXT_PUBLIC_' >> .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*
