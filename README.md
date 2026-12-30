@@ -1,9 +1,43 @@
-# Streaming Stipends — Pay by the Second
+<div align="center">
 
-Stream testnet USDC to interns or teaching assistants by the second, Sablier-style.
+# Streaming Stipends
+
+**Pay by the second. Not by the month.**
+
+Stream testnet USDC to interns and teaching assistants by the second, Sablier-style.
+
+### [🔗 Try it live: streaming-stipends.vercel.app](https://streaming-stipends.vercel.app)
+
+![Solidity](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity)
+![Foundry](https://img.shields.io/badge/Foundry-tested-orange)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![wagmi](https://img.shields.io/badge/wagmi-3-1c1c1c)
+![Base Sepolia](https://img.shields.io/badge/Base-Sepolia-0052FF?logo=coinbase)
+![USDC](https://img.shields.io/badge/Circle-testnet%20USDC-2775CA)
+
+<img src="docs/screenshots/landing.png" alt="Landing page: Pay by the second. Not by the month." width="100%" />
+
+</div>
+
 A payer locks USDC in a smart contract; it unlocks to the recipient continuously between a
 start and an end time. Recipients withdraw whenever they like, and payers can cancel and get
 back whatever has not unlocked.
+
+## Screenshots
+
+| Recipient dashboard | Payer dashboard |
+|---|---|
+| <img src="docs/screenshots/dashboard-incoming.png" alt="My streams: the live balance ticks up, money flows from the locked jar to the unlocked jar" /> | <img src="docs/screenshots/dashboard-outgoing.png" alt="Outgoing streams: a table of streams with a chart and a cancel-and-refund button" /> |
+| Live balance ticking every second. Money drains from **Still locked** into **Unlocked for you**. | Every stream you funded, with progress, a live refund figure, an unlock chart and **Cancel and refund**. |
+
+| Create a stream | How it works |
+|---|---|
+| <img src="docs/screenshots/create-stream.png" alt="Create streams: form with a live preview of how the money will unlock" /> | <img src="docs/screenshots/how-it-works.png" alt="How it works: fund, stream, withdraw" /> |
+| One stream, or a whole CSV in one transaction, with a live preview of what unlocks after a minute, an hour and a day. | Fund, stream, withdraw, each step animated on the landing page. |
+
+<img src="docs/screenshots/features.png" alt="Features: streams by the second, withdraw any time, cancel and refund, bulk CSV, live balances, one-step funding, streams are NFTs, rules in a contract" width="100%" />
+
+*Dashboard screenshots were taken on a local test chain with sample streams; the landing page is the live site.*
 
 > **Testnet only.** This runs on Base Sepolia with Circle's testnet USDC, which has no monetary
 > value. The contract has automated tests but has **not been audited**; do not use it with real funds.
