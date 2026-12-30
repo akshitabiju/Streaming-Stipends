@@ -4,7 +4,8 @@
 
 **Pay by the second. Not by the month.**
 
-Stream testnet USDC to interns and teaching assistants by the second, Sablier-style.
+Real-time, per-second stipend streaming on an Ethereum Layer 2.<br/>
+Programmable money for interns and teaching assistants: trust-minimized, non-custodial, Sablier-style.
 
 ### [🔗 Try it live: streaming-stipends.vercel.app](https://streaming-stipends.vercel.app)
 
@@ -14,6 +15,9 @@ Stream testnet USDC to interns and teaching assistants by the second, Sablier-st
 ![wagmi](https://img.shields.io/badge/wagmi-3-1c1c1c)
 ![Base Sepolia](https://img.shields.io/badge/Base-Sepolia-0052FF?logo=coinbase)
 ![USDC](https://img.shields.io/badge/Circle-testnet%20USDC-2775CA)
+![ERC-721](https://img.shields.io/badge/streams-ERC--721%20NFTs-8A2BE2)
+![EIP-2612](https://img.shields.io/badge/approvals-EIP--2612%20permit-1d4ed8)
+![Tests](https://img.shields.io/badge/tests-24%20passing%20%2B%20fuzzing-brightgreen)
 
 <img src="docs/screenshots/landing.png" alt="Landing page: Pay by the second. Not by the month." width="100%" />
 
@@ -22,6 +26,22 @@ Stream testnet USDC to interns and teaching assistants by the second, Sablier-st
 A payer locks USDC in a smart contract; it unlocks to the recipient continuously between a
 start and an end time. Recipients withdraw whenever they like, and payers can cancel and get
 back whatever has not unlocked.
+
+## ✨ Highlights
+
+- ⏱️ **Per-second accrual.** Money streams in real time; the balance ticks up every second, with no pay-day to wait for.
+- 🔐 **Trust-minimized escrow.** Funds sit in an open smart contract with the rules written in code, not in anyone's promise.
+- 🙅 **Non-custodial frontend.** The website never holds funds or private keys; your wallet signs every move.
+- 📦 **Batch payroll from a CSV.** Fund up to 100 interns in a single on-chain transaction.
+- ✍️ **Gasless approvals.** An EIP-2612 permit signature replaces the separate approval transaction: one confirm instead of two.
+- 🎟️ **Streams as NFTs.** Every stream is an ERC-721 token with fully on-chain metadata and art; transfer it and the income follows.
+- ↩️ **Cancel with a fair refund.** The recipient keeps every second they earned; the unstreamed rest returns to the payer.
+- 🧮 **Precision-first maths.** Integer-only USDC (6 decimals), always rounded down, so the contract can never owe more than it holds.
+- 🧪 **Fuzz-tested invariants.** 24 Foundry tests, including randomized fuzzing proving money is never created or lost.
+- ⚡ **Live, reactive dashboard.** Real-time balances, animated money flow, interactive unlock charts.
+- 🌐 **Layer 2 speed.** Runs on Base Sepolia (an Ethereum L2) with Circle's testnet USDC.
+
+> Built as a student project. Testnet only, with tests but no professional audit.
 
 ## Screenshots
 
